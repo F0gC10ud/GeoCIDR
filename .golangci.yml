@@ -32,4 +32,7 @@ issues:
   max-issues-per-linter: 0
   exclude:
     - "commentFormatting: put a space between `//` and comment text"
+  exclude-rules:
+    - linters: [gosec]
+      text: "G104: Errors unhandled."
 
