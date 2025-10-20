@@ -1,0 +1,83 @@
+apiVersion: traefik.containo.us/v1alpha1
+kind: Middleware
+metadata:
+  name: geo-cidr
+  namespace: default
+spec:
+  plugin:
+    geo-cidr:
+      maltrailURL: "http://127.0.0.1:8338/fail2ban"
+      defaultBlocklistPath: "/data/default_blocklist.txt"
+      whitelistPath: "/data/whitelist.txt"
+      metricsPath: "/metrics"
+      updateInterval: "5m"
+      geoDBPath: "/data/GeoLite2-Country.mmdb"
+      blockCountries:
+        - RU
+        - CN
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: geo-cidr-data
+  namespace: default
+data:
+  default_blocklist.txt: |
+    10.0.0.0/8
+  whitelist.txt: |
+    1.2.3.4
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: whoami }
+  template:
+    metadata:
+      labels: { app: whoami }
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.10
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: geo-cidr-data
+              mountPath: /data
+      volumes:
+        - name: geo-cidr-data
+          configMap:
+            name: geo-cidr-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+  namespace: default
+spec:
+  selector: { app: whoami }
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: traefik.containo.us/v1alpha1
+kind: IngressRoute
+metadata:
+  name: whoami
+  namespace: default
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: PathPrefix(`/`)
+      kind: Rule
+      services:
+        - name: whoami
+          port: 80
+      middlewares:
+        - name: geo-cidr
+
