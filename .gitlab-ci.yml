@@ -1,0 +1,32 @@
+stages:
+  - test
+
+variables:
+  GOFLAGS: "-mod=mod"
+  GOCOVERDIR: "/tmp/coverage"
+
+cache:
+  key: go-mod-cache
+  paths:
+    - go.sum
+    - $GOPATH/pkg/mod
+
+unit_tests:
+  stage: test
+  image: golang:1.22
+  script:
+    - go version
+    - go env
+    - mkdir -p "$GOCOVERDIR"
+    - go test ./... -race -coverprofile=coverage.out -covermode=atomic -count=1
+    - go tool cover -func=coverage.out | tail -n 1
+  artifacts:
+    when: always
+    paths:
+      - coverage.out
+    reports:
+      coverage_report:
+        coverage_format: gocov
+        path: coverage.out
+  coverage: '/^total:\s+\(statements\)\s+([0-9\.]+)%$/'
+
