@@ -1,6 +1,6 @@
 PKG=./...
 
-.PHONY: all build test lint cover tidy
+.PHONY: all build test lint cover tidy e2e
 
 all: build
 
@@ -9,6 +9,9 @@ build:
 
 test:
 	go test -race -cover $(PKG)
+
+e2e:
+	go test -v ./e2e
 
 lint:
 	golangci-lint run || true
@@ -19,4 +22,3 @@ cover:
 
 tidy:
 	go mod tidy
-
