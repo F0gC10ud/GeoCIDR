@@ -1,0 +1,32 @@
+version: "3.9"
+
+services:
+  traefik:
+    image: traefik:v2.10
+    command:
+      - --api.insecure=true
+      - --entrypoints.web.address=:80
+      - --providers.docker=true
+      - --experimental.localPlugins.geo-cidr.moduleName=github.com/F0gC10ud/geo-cidr
+    ports:
+      - "8080:8080" # Traefik dashboard
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./:/plugins-local/src/github.com/F0gC10ud/geo-cidr:ro
+
+  whoami:
+    image: traefik/whoami:v1.10
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.whoami.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.whoami.entrypoints=web"
+      - "traefik.http.middlewares.geo.plugin.geo-cidr.maltrailURL=http://127.0.0.1:8338/fail2ban"
+      - "traefik.http.middlewares.geo.plugin.geo-cidr.defaultBlocklistPath=/plugins-local/src/github.com/F0gC10ud/geo-cidr/testdata/default_blocklist.txt"
+      - "traefik.http.middlewares.geo.plugin.geo-cidr.whitelistPath=/plugins-local/src/github.com/F0gC10ud/geo-cidr/testdata/whitelist.txt"
+      - "traefik.http.middlewares.geo.plugin.geo-cidr.metricsPath=/metrics"
+      - "traefik.http.middlewares.geo.plugin.geo-cidr.updateInterval=5m"
+      - "traefik.http.middlewares.geo.plugin.geo-cidr.geoDBPath=/plugins-local/src/github.com/F0gC10ud/geo-cidr/testdata/GeoLite2-Country-Test.mmdb"
+      - "traefik.http.middlewares.geo.plugin.geo-cidr.blockCountries=RU,CN"
+      - "traefik.http.routers.whoami.middlewares=geo@docker"
+
