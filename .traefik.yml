@@ -1,0 +1,15 @@
+displayName: geo-cidr
+type: middleware
+import: github.com/F0gC10ud/geo-cidr
+summary: "Block IPs/CIDRs and by Geo; updates from Maltrail; Prometheus metrics"
+testData:
+  maltrailURL: http://127.0.0.1:8338/fail2ban
+  defaultBlocklistPath: ./testdata/default_blocklist.txt
+  whitelistPath: ./testdata/whitelist.txt
+  metricsPath: /metrics
+  updateInterval: 5m
+  geoDBPath: ./testdata/GeoLite2-Country-Test.mmdb
+  geoDBUpdateInterval: 24h
+  blockCountries: ["RU", "CN"]
+  realIPHeader: X-Forwarded-For
+  failOpen: false
