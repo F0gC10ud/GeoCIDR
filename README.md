@@ -3,6 +3,8 @@ geo-cidr — Traefik middleware plugin
 [![GitHub CI](https://github.com/F0gC10ud/geo-cidr/actions/workflows/ci.yml/badge.svg)](https://github.com/F0gC10ud/geo-cidr/actions/workflows/ci.yml)
 [![GitLab Pipeline](https://gitlab.com/F0gC10ud/geo-cidr/badges/main/pipeline.svg)](https://gitlab.com/F0gC10ud/geo-cidr/pipelines)
 [![GitLab Coverage](https://gitlab.com/F0gC10ud/geo-cidr/badges/main/coverage.svg?job=unit_tests)](https://gitlab.com/F0gC10ud/geo-cidr/-/commits/main)
+[![Go Reference](https://pkg.go.dev/badge/github.com/F0gC10ud/geo-cidr.svg)](https://pkg.go.dev/github.com/F0gC10ud/geo-cidr)
+[![Go Report Card](https://goreportcard.com/badge/github.com/F0gC10ud/geo-cidr)](https://goreportcard.com/report/github.com/F0gC10ud/geo-cidr)
 
 Features
 - Blocks requests by IP and CIDR from multiple sources: a local default blocklist and a remote Maltrail-style list.
