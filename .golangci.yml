@@ -17,6 +17,12 @@ linters:
 linters-settings:
   errcheck:
     check-type-assertions: true
+  gosec:
+    # Reduce noise while keeping meaningful findings
+    severity: medium
+    confidence: medium
+    excludes:
+      - G104 # errors unhandled in defer are acceptable in tests/shims
   revive:
     rules:
       - name: exported
@@ -35,4 +41,3 @@ issues:
   exclude-rules:
     - linters: [gosec]
       text: "G104: Errors unhandled."
-
