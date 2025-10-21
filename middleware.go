@@ -49,6 +49,8 @@ func New(ctx context.Context, next http.Handler, cfg *Config, name string) (http
     }
     // Start updaters
     startBlocklistUpdater(ctx, cfg, bl, metrics, &http.Client{Timeout: cfg.Timeout})
+    // Dynamic reload of local files (optional)
+    startBlocklistFileWatcher(ctx, cfg, bl, metrics, &http.Client{Timeout: cfg.Timeout})
 
     // Geo DB update support (optional)
     if mmdb != nil && cfg.GeoDBUpdateURL != "" && cfg.GeoDBPath != "" {
@@ -172,4 +174,3 @@ func (m *GeoCIDR) fetchAndReplace(ctx context.Context, url, dest string) error {
 
 // Below are small shims to allow building promhttp handler without importing it in this file.
 // They are implemented in promshim.go to keep dependencies tidy.
-
