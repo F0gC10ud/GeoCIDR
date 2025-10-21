@@ -9,6 +9,9 @@ type Config struct {
     WhitelistPath         string        `json:"whitelistPath,omitempty"`
     MetricsPath           string        `json:"metricsPath,omitempty"`
     UpdateInterval        time.Duration `json:"updateInterval,omitempty"`
+    // FileWatchInterval enables dynamic reloads of local blocklist/whitelist
+    // when the files change. Set to 0 to disable polling-based watching.
+    FileWatchInterval     time.Duration `json:"fileWatchInterval,omitempty"`
     GeoDBPath             string        `json:"geoDBPath,omitempty"`
     GeoDBUpdateURL        string        `json:"geoDBUpdateURL,omitempty"`
     GeoDBUpdateInterval   time.Duration `json:"geoDBUpdateInterval,omitempty"`
@@ -24,6 +27,7 @@ func CreateConfig() *Config {
         MaltrailURL:         "http://127.0.0.1:8338/fail2ban",
         MetricsPath:         "/metrics",
         UpdateInterval:      5 * time.Minute,
+        FileWatchInterval:   0,
         GeoDBUpdateInterval: 24 * time.Hour,
         RealIPHeader:        "X-Forwarded-For",
         Timeout:             10 * time.Second,
