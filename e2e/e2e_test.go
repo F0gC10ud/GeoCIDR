@@ -4,6 +4,7 @@ import (
     "context"
     "net/http"
     "net/http/httptest"
+    "net/url"
     "os"
     "path/filepath"
     "testing"
@@ -16,6 +17,21 @@ type okHandler struct{}
 func (okHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }
 
 func TestEndToEnd_BlocklistsAndMetrics(t *testing.T) {
+    // Skip in CI-friendly mode when server-based tests are restricted.
+    if testing.Short() || os.Getenv("SKIP_SERVER_TESTS") == "1" || os.Getenv("CI_RESTRICTED") == "1" {
+        t.Skip("Skipping server-based e2e test in restricted mode")
+    }
+    // Best-effort detection: try a quick round-trip to an httptest server.
+    probe := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+    u, _ := url.Parse(probe.URL)
+    client := &http.Client{Timeout: 200 * time.Millisecond}
+    if resp, err := client.Get(probe.URL); err != nil || resp.StatusCode != http.StatusNoContent {
+        if resp != nil { resp.Body.Close() }
+        probe.Close()
+        t.Skipf("Skipping e2e (network restricted to %s): %v", u.Host, err)
+    }
+    probe.Close()
+
     // Maltrail stub returning a CIDR
     maltrail := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         w.WriteHeader(200)
@@ -82,4 +98,3 @@ func mustCode(t *testing.T, resp *http.Response, want int) {
         t.Fatalf("status=%d, want=%d", resp.StatusCode, want)
     }
 }
-

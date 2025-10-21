@@ -11,6 +11,7 @@ Features
 - Applies a whitelist that overrides any blocklist entries.
 - Blocks by geography using a MaxMind GeoIP2/GeoLite2 database with configurable country codes.
 - Background updaters: blocklists (default 5m) and GeoIP DB (default nightly, optional URL).
+- Dynamic reloads: optional polling-based watcher that detects changes to local blocklist/whitelist files and reloads immediately.
 - Prometheus metrics exposed via an in-path endpoint (default `/metrics`).
 
 Configuration (example)
@@ -24,6 +25,8 @@ Key options
 - `whitelistPath`: Local file with IPs/CIDRs to allow.
 - `metricsPath`: Path served by the middleware for Prometheus metrics.
 - `updateInterval`: Blocklist refresh interval (e.g., `5m`).
+- `timeout`: HTTP client timeout for remote fetches (e.g., maltrail, GeoIP DB download). Default: `10s`.
+- `fileWatchInterval`: Polling interval to detect local file changes for `defaultBlocklistPath` and `whitelistPath`. `0` disables (default `0`).
 - `geoDBPath`: Path to a MaxMind GeoIP2/GeoLite2 database.
 - `geoDBUpdateURL`: Optional URL to periodically download a new GeoIP DB.
 - `geoDBUpdateInterval`: Interval for GeoIP DB updates (e.g., `24h`).
@@ -41,7 +44,11 @@ Prometheus metrics
 
 Testing
 - Run `go test ./... -cover`.
-- Tests use httptest and a fake geo provider; no network required.
+- Tests use `httptest` and a fake geo provider; no external network required.
+- CI-friendly: skip server-based tests with `-short`, `SKIP_SERVER_TESTS=1`, or `CI_RESTRICTED=1`.
+  These tests spin up an `httptest` server and perform client requests, which may be blocked in restricted sandboxes.
+  Example: `go test -short ./...` or `SKIP_SERVER_TESTS=1 go test ./...`.
+  A convenience target `make test-ci` is provided.
 
 Examples
 - `demos/docker-compose.yml`: Traefik + whoami with local plugin.
@@ -49,6 +56,7 @@ Examples
 
 CI
 - `.gitlab-ci.yml` runs `go test` with coverage and publishes artifacts.
+ - In restricted runners, prefer `make test-ci` or set `SKIP_SERVER_TESTS=1`.
 
 Notes
 - This plugin serves metrics on the middleware path; ensure you exclude `/metrics` from normal routing or place the middleware accordingly.

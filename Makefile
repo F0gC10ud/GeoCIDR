@@ -10,6 +10,11 @@ build:
 test:
 	go test -race -cover $(PKG)
 
+# CI-friendly test run: skips server-based tests that require loopback
+# networking using either -short or explicit env flag.
+test-ci:
+	SKIP_SERVER_TESTS=1 go test -race -cover $(PKG)
+
 e2e:
 	go test -v ./e2e
 
