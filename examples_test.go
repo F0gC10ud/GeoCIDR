@@ -66,6 +66,36 @@ func TestBlockedByDefaultBlocklistExample(t *testing.T) {
     }
 }
 
+func TestDynamicReload_DefaultBlocklist(t *testing.T) {
+    dir := t.TempDir()
+    def := dir + "/default.txt"
+    // initial default: block 10.0.0.0/8
+    if err := os.WriteFile(def, []byte("10.0.0.0/8\n"), 0o600); err != nil { t.Fatal(err) }
+    cfg := CreateConfig()
+    cfg.DefaultBlocklistPath = def
+    cfg.MaltrailURL = "" // isolate
+    cfg.UpdateInterval = time.Hour // disable periodic update churn
+    cfg.FileWatchInterval = 10 * time.Millisecond
+    mw := newMiddlewareForTest(t, cfg)
+    time.Sleep(30 * time.Millisecond) // allow initial load
+
+    // Initially blocked
+    rr := doReq(mw, "10.1.2.3", cfg)
+    if rr.Code != http.StatusForbidden { t.Fatalf("expected 403 initially, got %d", rr.Code) }
+
+    // Update default list to block a different CIDR
+    if err := os.WriteFile(def, []byte("203.0.113.0/24\n"), 0o600); err != nil { t.Fatal(err) }
+    // Wait for watcher to detect and reload
+    time.Sleep(40 * time.Millisecond)
+
+    // Old IP should now pass
+    rr = doReq(mw, "10.1.2.3", cfg)
+    if rr.Code != http.StatusOK { t.Fatalf("expected 200 after reload for 10.1.2.3, got %d", rr.Code) }
+    // New CIDR should be blocked
+    rr = doReq(mw, "203.0.113.10", cfg)
+    if rr.Code != http.StatusForbidden { t.Fatalf("expected 403 after reload for 203.0.113.10, got %d", rr.Code) }
+}
+
 func TestBlockedByMaltrailBlocklistExample(t *testing.T) {
     // Requires HTTP client/server; skip under restricted CI sandboxes.
     skipServerTests(t)
