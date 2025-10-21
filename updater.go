@@ -3,6 +3,7 @@ package geocidr
 import (
     "context"
     "net/http"
+    "os"
     "time"
 )
 
@@ -38,6 +39,71 @@ func startBlocklistUpdater(ctx context.Context, cfg *Config, bl *Blocklist, m *M
                 return
             case <-tick.C:
                 do()
+            }
+        }
+    }()
+}
+
+// startBlocklistFileWatcher polls local blocklist files and reloads when they change.
+func startBlocklistFileWatcher(ctx context.Context, cfg *Config, bl *Blocklist, m *Metrics, client *http.Client) {
+    if cfg.FileWatchInterval <= 0 {
+        return
+    }
+    tick := time.NewTicker(cfg.FileWatchInterval)
+    type sig struct{ size int64; mod time.Time }
+    var defSig, wlSig sig
+
+    // helper to stat path and return signature
+    statSig := func(path string) (sig, bool) {
+        if path == "" {
+            return sig{}, false
+        }
+        fi, err := os.Stat(path)
+        if err != nil {
+            return sig{}, false
+        }
+        return sig{size: fi.Size(), mod: fi.ModTime()}, true
+    }
+
+    // initialize signatures
+    if s, ok := statSig(cfg.DefaultBlocklistPath); ok {
+        defSig = s
+    }
+    if s, ok := statSig(cfg.WhitelistPath); ok {
+        wlSig = s
+    }
+
+    go func() {
+        for {
+            select {
+            case <-ctx.Done():
+                tick.Stop()
+                return
+            case <-tick.C:
+                if s, ok := statSig(cfg.DefaultBlocklistPath); ok && (s != defSig) {
+                    if err := bl.LoadDefault(cfg.DefaultBlocklistPath); err != nil {
+                        m.errors.WithLabelValues("blocklist").Inc()
+                    } else {
+                        defSig = s
+                        d, ml, wl := bl.Sizes()
+                        m.listSize.WithLabelValues("default").Set(float64(d))
+                        m.listSize.WithLabelValues("maltrail").Set(float64(ml))
+                        m.listSize.WithLabelValues("whitelist").Set(float64(wl))
+                        m.lastUpdateTimestamp.WithLabelValues("blocklist").Set(float64(time.Now().Unix()))
+                    }
+                }
+                if s, ok := statSig(cfg.WhitelistPath); ok && (s != wlSig) {
+                    if err := bl.LoadWhitelist(cfg.WhitelistPath); err != nil {
+                        m.errors.WithLabelValues("blocklist").Inc()
+                    } else {
+                        wlSig = s
+                        d, ml, wl := bl.Sizes()
+                        m.listSize.WithLabelValues("default").Set(float64(d))
+                        m.listSize.WithLabelValues("maltrail").Set(float64(ml))
+                        m.listSize.WithLabelValues("whitelist").Set(float64(wl))
+                        m.lastUpdateTimestamp.WithLabelValues("blocklist").Set(float64(time.Now().Unix()))
+                    }
+                }
             }
         }
     }()
@@ -88,4 +154,3 @@ func startGeoDBUpdater(ctx context.Context, cfg *Config, provider *MMDBProvider,
         }
     }()
 }
-
