@@ -67,6 +67,8 @@ func TestBlockedByDefaultBlocklistExample(t *testing.T) {
 }
 
 func TestBlockedByMaltrailBlocklistExample(t *testing.T) {
+    // Requires HTTP client/server; skip under restricted CI sandboxes.
+    skipServerTests(t)
     // Serve a small maltrail-like list
     ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
         w.WriteHeader(200)
@@ -84,4 +86,3 @@ func TestBlockedByMaltrailBlocklistExample(t *testing.T) {
         t.Fatalf("expected maltrail block: 403, got %d", rr.Code)
     }
 }
-

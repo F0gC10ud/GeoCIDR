@@ -32,6 +32,9 @@ func writeTestFiles(t *testing.T) (defPath, wlPath string) {
 func mustWrite(t *testing.T, p, s string) { t.Helper(); if err := os.WriteFile(p, []byte(s), 0o600); err != nil { t.Fatalf("write %s: %v", p, err) } }
 
 func TestBlocklistAndWhitelist(t *testing.T) {
+    // This test spins up an HTTP server and performs client requests
+    // (middleware fetches from a local maltrail stub). Skip in restricted CI.
+    skipServerTests(t)
     def, wl := writeTestFiles(t)
 
     // Prepare a maltrail test server
